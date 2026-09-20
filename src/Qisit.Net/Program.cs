@@ -634,6 +634,45 @@ public static class QisitStandardModelDag
         // This remains model-register semantics and does not collapse SAT to SATS.
     }
 
+    public static void TriggerEmergence(QisitDag dag, long currentTick)
+    {
+        NodeId currentRemainder = new($"reg/remainder/tick_{currentTick}");
+        NodeId currentPhase = new($"tx/phase/tick_{currentTick}");
+
+        long nextTick = currentTick + 1;
+        NodeId nextSource = new($"tx/source/s/tick_{nextTick}");
+        NodeId nextPhase = new($"tx/phase/tick_{nextTick}");
+        NodeId nextTickNode = new($"tick!_{nextTick}");
+
+        // Unrolled generations get distinct identities; feedback therefore advances
+        // structurally instead of introducing a same-generation cycle.
+        if (!dag.Nodes.Any(n => n.Id == currentRemainder))
+            dag.Add(new(currentRemainder, NodeKind.RemainderRegister, Payload: "REMAINDER"));
+
+        if (!dag.Nodes.Any(n => n.Id == currentPhase))
+            dag.Add(new(currentPhase, NodeKind.Phase, Payload: "PHASE"));
+
+        dag.Add(new(nextSource, NodeKind.Source, Payload: "EMERGENCE_SEED = REMAINDER(t-1)"))
+           .Add(new(nextPhase, NodeKind.Phase, Payload: "HOT"))
+           .Add(new(nextTickNode, NodeKind.RuntimeMetadata, Payload: new
+           {
+               RUN_ID = "EMERGENCE_WAVE",
+               TICK = nextTick,
+               long_long = new NestedLong(currentTick, nextTick),
+               INPUT = "s = REMAINDER",
+               COLLAPSE = false
+           }));
+
+        dag.Link(currentRemainder, nextSource, EdgeKind.Transport,
+                 label: "UNROLLED_FEEDBACK")
+           .Link(currentPhase, nextPhase, EdgeKind.Transform,
+                 label: "PHASE_SHIFT")
+           .Link(nextSource, nextTickNode, EdgeKind.Readout,
+                 label: "EMERGENCE_TICK");
+
+        dag.VerifyAcyclic();
+    }
+
     private static void AddElectroweak(QisitDag dag)
     {
         NodeId ew = new("sm/electroweak");
@@ -687,7 +726,9 @@ public static class Program
             host: "qisit.net",
             resource: "/HTTP/fasta");
 
-        Console.WriteLine($"DAG nodes={dag.Nodes.Count} edges={dag.Edges.Count}");
+        QisitStandardModelDag.TriggerEmergence(dag, currentTick: 1);
+        Console.WriteLine("[EMERGENCE] t=1 -> t=2; seed=REMAINDER; collapse=false");
+                Console.WriteLine($"DAG nodes={dag.Nodes.Count} edges={dag.Edges.Count}");
 
         foreach (DagNode node in dag.Nodes)
         {
