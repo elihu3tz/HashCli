@@ -307,12 +307,10 @@ public static class QisitStandardModelDag
                COLLAPSE = false
            }));
 
-        // Git is a provenance side-input. Nothing in the model points back
-        // into .git/HEAD, so Git ancestry cannot become a model feedback loop.
         dag.Link(head, http, EdgeKind.Provenance, label: GitHead.Path)
            .Link(phase, http, EdgeKind.Transport)
            .Link(new("sm/product"), new NodeId("reg/gauge"), EdgeKind.Projection,
-                label: "HOT_RESOLVES_DIRECTION:GAUGE_REGISTER")
+                label: "HOT")
            .Link(new("sm/product"), http, EdgeKind.Transport)
            .Link(http, result, EdgeKind.Readout)
            .Link(head, result, EdgeKind.Provenance, label: "HEAD<->TAIL structural pairing; reverse retained without cycle")
@@ -331,15 +329,12 @@ public static class QisitStandardModelDag
                 EdgeKind.Transform,
                 label: "tick(tick)=tick; TICK_IDEMPOTENT=true");
 
-        // Structural orientation is selected by HOT; the storage DAG does not
-        // declare these joins to be semantically forward or reverse.
-        string hotOrientation = "HOT_RESOLVES_DIRECTION";
-        dag.Link(phase, new NodeId("reg/type"), EdgeKind.Projection, label: hotOrientation + ":TYPE")
-           .Link(phase, new NodeId("reg/symbolic"), EdgeKind.Projection, label: hotOrientation + ":SYMBOLIC")
-           .Link(phase, new NodeId("reg/dimacs"), EdgeKind.ConstraintProjection, label: hotOrientation + ":DIMACS")
-           .Link(phase, new NodeId("reg/execution"), EdgeKind.Transform, label: hotOrientation + ":EXECUTOR")
-           .Link(phase, new NodeId("complexity/equation"), EdgeKind.Projection, label: hotOrientation + ":COMPLEXITY")
-           .Link(phase, new NodeId("re/sat/predicate"), EdgeKind.ConstraintProjection, label: hotOrientation + ":RE_RUNTIME");
+        dag.Link(phase, new NodeId("reg/type"), EdgeKind.Projection, label: "HOT")
+           .Link(phase, new NodeId("reg/symbolic"), EdgeKind.Projection, label: "HOT")
+           .Link(phase, new NodeId("reg/dimacs"), EdgeKind.ConstraintProjection, label: "HOT")
+           .Link(phase, new NodeId("reg/execution"), EdgeKind.Transform, label: "HOT")
+           .Link(phase, new NodeId("complexity/equation"), EdgeKind.Projection, label: "HOT")
+           .Link(phase, new NodeId("re/sat/predicate"), EdgeKind.ConstraintProjection, label: "HOT");
 
         dag.VerifyAcyclic();
         return dag;
@@ -449,8 +444,6 @@ public static class QisitStandardModelDag
            {
                SYMBOL = "SU(tick!)",
                OPERAND = "tick!",
-               ROLE = "STRUCTURAL_GAUGE_REGISTER",
-               EVALUATE_FACTORIAL = false,
                COLLAPSE = false
            }));
 
