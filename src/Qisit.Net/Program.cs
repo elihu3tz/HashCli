@@ -435,6 +435,7 @@ public static class QisitStandardModelDag
            {
                SYMBOL = "commit!",
                ROLE = "APPEND_TRANSITION",
+               LAW = "INPUT=OUTPUT",
                INPUT = new[]
                {
                    "s",
