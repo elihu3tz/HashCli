@@ -319,7 +319,19 @@ public static class QisitStandardModelDag
            .Link(head, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity")
            .Link(result, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity")
            .Link(perturbation, bootstrap, EdgeKind.Transform, label: "EMPTY_PERTURBATION")
-           .Link(bootstrap, result, EdgeKind.Preserves, label: "bootstrap=continue; bootstrap(bootstrap)=bootstrap; idempotent structural law");
+           .Link(bootstrap, result, EdgeKind.Preserves, label: "bootstrap=continue; bootstrap(bootstrap)=bootstrap; idempotent structural law")
+           .Link(bootstrap, new NodeId("reg/execution"), EdgeKind.Transform, label: "bootstrap=continue")
+           .Link(new NodeId("re/runtime/metadata/tick!"), new NodeId("reg/execution"), EdgeKind.Transform,
+                label: "tick(tick)=tick; TICK_IDEMPOTENT=true");
+
+        // Join the previously independent roots into one weakly-connected structure.
+        // Directions remain derivational so the graph stays acyclic.
+        dag.Link(phase, new NodeId("reg/type"), EdgeKind.Projection, label: "CORE_TO_TYPE")
+           .Link(phase, new NodeId("reg/symbolic"), EdgeKind.Projection, label: "CORE_TO_SYMBOLIC")
+           .Link(phase, new NodeId("reg/dimacs"), EdgeKind.ConstraintProjection, label: "CORE_TO_DIMACS")
+           .Link(phase, new NodeId("reg/execution"), EdgeKind.Transform, label: "CORE_TO_EXECUTOR")
+           .Link(phase, new NodeId("complexity/equation"), EdgeKind.Projection, label: "CORE_TO_COMPLEXITY")
+           .Link(phase, new NodeId("re/sat/predicate"), EdgeKind.ConstraintProjection, label: "CORE_TO_RE_RUNTIME");
 
         dag.VerifyAcyclic();
         return dag;
@@ -452,9 +464,7 @@ public static class QisitStandardModelDag
            .Link(execution, scommits, EdgeKind.Transform, label: "executor=scommits")
            .Link(scommits, commitBang, EdgeKind.Transform, label: "commit!; S_(n+1)=S_n||Delta")
            .Link(execution, sat, EdgeKind.ConstraintProjection)
-           .Link(execution, invariant, EdgeKind.Projection)
-           .Link(bootstrap, execution, EdgeKind.Transform, label: "bootstrap=continue")
-           .Link(tickBang, execution, EdgeKind.Transform, label: "tick(tick)=tick; TICK_IDEMPOTENT=true");
+           .Link(execution, invariant, EdgeKind.Projection);
 
         // Explicit non-collapse laws from the supplied harness:
         // RADIX != PROFILE; PROFILE != VERTEX; VERTEX != QISIT;
@@ -591,7 +601,7 @@ public static class QisitStandardModelDag
            }))
            .Add(new(accumulated, NodeKind.RuntimeMetadata, Payload: new
            {
-               TOTAL_TICKS = 1,
+               TOTAL_TICKS = 2,
                TOTAL_MODELS_DISCOVERED = 3,
                TOTAL_MODELS_SELECTED = 2,
                TOTAL_BINDINGS_CREATED = 2,
