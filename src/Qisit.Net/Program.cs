@@ -283,6 +283,7 @@ public static class QisitStandardModelDag
         NodeId headTailLink = new("io/link/head-tail");
         NodeId headTailHardlink = new("io/hardlink/head-tail");
         NodeId bootstrap = new("runtime/bootstrap");
+        NodeId perturbation = new("runtime/perturbation/empty");
 
         var gitHead = GitHead.FromBranch(branch);
         var transport = new HttpTransport(host, resource, HttpMethodKind.Get, gitHead);
@@ -294,6 +295,7 @@ public static class QisitStandardModelDag
                 "LINK:.git/HEAD<->io/tail; symbolic/reference relation; collapse=false"))
            .Add(new(headTailHardlink, NodeKind.HardlinkIdentity, Payload:
                 "HARDLINK:.git/HEAD<->io/tail; shared structural identity; payload equality not implied; collapse=false"))
+           .Add(new(perturbation, NodeKind.ExecutionRegister, Payload: null))
            .Add(new(bootstrap, NodeKind.Bootstrap, Payload: new
            {
                LAW = "bootstrap(bootstrap)=bootstrap",
@@ -316,6 +318,7 @@ public static class QisitStandardModelDag
            .Link(result, headTailLink, EdgeKind.Provenance, label: "LINK target")
            .Link(head, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity")
            .Link(result, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity")
+           .Link(perturbation, bootstrap, EdgeKind.Transform, label: "EMPTY_PERTURBATION")
            .Link(bootstrap, result, EdgeKind.Preserves, label: "bootstrap=continue; bootstrap(bootstrap)=bootstrap; idempotent structural law");
 
         dag.VerifyAcyclic();
