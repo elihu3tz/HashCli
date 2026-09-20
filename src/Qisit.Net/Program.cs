@@ -378,6 +378,8 @@ public static class QisitStandardModelDag
         NodeId dimacs = new("reg/dimacs");
         NodeId sat = new("reg/sat");
         NodeId execution = new("reg/execution");
+        NodeId scommits = new("runtime/scommits");
+        NodeId commitBang = new("runtime/commit!");
         NodeId hardlink = new("reg/hardlink/tag-vertex");
         NodeId suBang = new("reg/gauge/su(tick!)");
 
@@ -407,6 +409,20 @@ public static class QisitStandardModelDag
                 "exact exhaustive SAT reference semantics; SAT != GAUGE"))
            .Add(new(execution, NodeKind.ExecutionRegister, Payload:
                 "REGISTER+REMAINDER+LINK+HARDLINK execution"))
+           .Add(new(scommits, NodeKind.ExecutionRegister, Payload: new
+           {
+               BINDING = "executor=scommits",
+               LAW = "S_(n+1)=S_n||Delta",
+               SELECTION_BOUNDARY = "USER_DECISION",
+               COLLAPSE = false
+           }))
+           .Add(new(commitBang, NodeKind.ExecutionRegister, Payload: new
+           {
+               SYMBOL = "commit!",
+               ROLE = "APPEND_TRANSITION",
+               DELTA = "Delta_UNASSIGNED",
+               COLLAPSE = false
+           }))
            .Add(new(hardlink, NodeKind.HardlinkIdentity, Payload:
                 "TAG_VERTEX_SHARED_STATE; identity != payload equality"))
            .Add(new(suBang, NodeKind.GaugeRegister, Payload: new
@@ -433,6 +449,8 @@ public static class QisitStandardModelDag
            .Link(vertex, invariant, EdgeKind.Projection)
            .Link(dimacs, sat, EdgeKind.ConstraintProjection)
            .Link(sat, remainder, EdgeKind.Projection)
+           .Link(execution, scommits, EdgeKind.Transform, label: "executor=scommits")
+           .Link(scommits, commitBang, EdgeKind.Transform, label: "commit!; S_(n+1)=S_n||Delta")
            .Link(execution, sat, EdgeKind.ConstraintProjection)
            .Link(execution, invariant, EdgeKind.Projection)
            .Link(bootstrap, execution, EdgeKind.Transform, label: "bootstrap=continue")
