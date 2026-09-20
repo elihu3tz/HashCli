@@ -61,7 +61,7 @@ public enum NodeKind
     ExecutionRegister, HardlinkIdentity,
     ComplexityRegister, HvvhArrangement, TranscendentalEquation,
     SatsRegister, SetRegister, SedRegister, NormalizeRegister, RuntimeMetadata,
-    GitHead, Http, ConstraintProjection, Result
+    GitHead, Http, ConstraintProjection, Bootstrap, Result
 }
 
 public enum EdgeKind
@@ -282,6 +282,7 @@ public static class QisitStandardModelDag
         NodeId result = new("io/tail");
         NodeId headTailLink = new("io/link/head-tail");
         NodeId headTailHardlink = new("io/hardlink/head-tail");
+        NodeId bootstrap = new("runtime/bootstrap");
 
         var gitHead = GitHead.FromBranch(branch);
         var transport = new HttpTransport(host, resource, HttpMethodKind.Get, gitHead);
@@ -292,7 +293,13 @@ public static class QisitStandardModelDag
            .Add(new(headTailLink, NodeKind.ExecutionRegister, Payload:
                 "LINK:.git/HEAD<->io/tail; symbolic/reference relation; collapse=false"))
            .Add(new(headTailHardlink, NodeKind.HardlinkIdentity, Payload:
-                "HARDLINK:.git/HEAD<->io/tail; shared structural identity; payload equality not implied; collapse=false"));
+                "HARDLINK:.git/HEAD<->io/tail; shared structural identity; payload equality not implied; collapse=false"))
+           .Add(new(bootstrap, NodeKind.Bootstrap, Payload: new
+           {
+               LAW = "bootstrap(bootstrap)=bootstrap",
+               IDEMPOTENT = true,
+               COLLAPSE = false
+           }));
 
         // Git is a provenance side-input. Nothing in the model points back
         // into .git/HEAD, so Git ancestry cannot become a model feedback loop.
@@ -304,7 +311,8 @@ public static class QisitStandardModelDag
            .Link(head, headTailLink, EdgeKind.Provenance, label: "LINK source")
            .Link(result, headTailLink, EdgeKind.Provenance, label: "LINK target")
            .Link(head, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity")
-           .Link(result, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity");
+           .Link(result, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity")
+           .Link(bootstrap, result, EdgeKind.Preserves, label: "bootstrap(bootstrap)=bootstrap; idempotent structural law");
 
         dag.VerifyAcyclic();
         return dag;
