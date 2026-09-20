@@ -236,6 +236,8 @@ public readonly record struct HttpTransport(
         Resource.StartsWith('/') ? Resource : "/" + Resource;
 }
 
+public readonly record struct NestedLong(long Outer, long Inner);
+
 public static class QisitStandardModelDag
 {
     public static QisitDag Build(string branch, string host, string resource)
@@ -524,6 +526,10 @@ public static class QisitStandardModelDag
                RUN_ID = "RE_RUNTIME",
                TICK = "!",
                stimes = new long[] { DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() },
+               ustimes = new ulong[] { (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() },
+               long_long = new NestedLong(
+                   Outer: DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                   Inner: DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()),
                INPUT = "OPEN_STRUCTURAL_EDGE",
                COLLAPSE = false
            }))
