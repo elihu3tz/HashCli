@@ -277,9 +277,9 @@ public static class QisitStandardModelDag
         AddComplexityHvvhLayer(dag);
         AddReRuntimeLayer(dag);
 
-        NodeId head = new("io/git/head");
+        NodeId head = new(".git/HEAD");
         NodeId http = new("io/http");
-        NodeId result = new("io/result");
+        NodeId result = new("io/tail");
 
         var gitHead = GitHead.FromBranch(branch);
         var transport = new HttpTransport(host, resource, HttpMethodKind.Get, gitHead);
@@ -293,7 +293,8 @@ public static class QisitStandardModelDag
         dag.Link(head, http, EdgeKind.Provenance, label: GitHead.Path)
            .Link(phase, http, EdgeKind.Transport)
            .Link(new("sm/product"), http, EdgeKind.Transport)
-           .Link(http, result, EdgeKind.Readout);
+           .Link(http, result, EdgeKind.Readout)
+           .Link(head, result, EdgeKind.Provenance, label: "HEAD<->TAIL structural pairing; reverse retained without cycle");
 
         dag.VerifyAcyclic();
         return dag;
