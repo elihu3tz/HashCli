@@ -323,12 +323,17 @@ public static class QisitStandardModelDag
            .Link(perturbation, bootstrap, EdgeKind.Transform, label: "EMPTY_PERTURBATION")
            .Link(bootstrap, result, EdgeKind.Preserves, label: "bootstrap=continue; bootstrap(bootstrap)=bootstrap; idempotent structural law")
            .Link(bootstrap, new NodeId("reg/execution"), EdgeKind.Transform, label: "bootstrap=continue")
-           .Link(new NodeId("re/runtime/metadata/tick!"), new NodeId("reg/execution"), EdgeKind.Transform,
+           .Link(
+                dag.Nodes.Single(n =>
+                    n.Kind == NodeKind.RuntimeMetadata &&
+                    n.Id.Value.EndsWith("/tick!", StringComparison.Ordinal)).Id,
+                new NodeId("reg/execution"),
+                EdgeKind.Transform,
                 label: "tick(tick)=tick; TICK_IDEMPOTENT=true");
 
         // Structural orientation is selected by HOT; the storage DAG does not
         // declare these joins to be semantically forward or reverse.
-        const string hotOrientation = "HOT_RESOLVES_DIRECTION";
+        string hotOrientation = "HOT_RESOLVES_DIRECTION";
         dag.Link(phase, new NodeId("reg/type"), EdgeKind.Projection, label: hotOrientation + ":TYPE")
            .Link(phase, new NodeId("reg/symbolic"), EdgeKind.Projection, label: hotOrientation + ":SYMBOLIC")
            .Link(phase, new NodeId("reg/dimacs"), EdgeKind.ConstraintProjection, label: hotOrientation + ":DIMACS")
@@ -557,9 +562,10 @@ public static class QisitStandardModelDag
         NodeId sed = new("re/sed");
         NodeId normalize = new("re/normalize");
         NodeId complement = new("re/structural-complement");
-        NodeId metadata = new("re/runtime/metadata");
-        NodeId tickBang = new("re/runtime/metadata/tick!");
-        NodeId accumulated = new("re/runtime/metadata/accumulated");
+        long runtimeStamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        NodeId metadata = new($"re/runtime/metadata/{runtimeStamp}");
+        NodeId tickBang = new($"re/runtime/metadata/{runtimeStamp}/tick!");
+        NodeId accumulated = new($"re/runtime/metadata/{runtimeStamp}/accumulated");
         NodeId invariant = new("re/runtime/invariants");
 
         string[] modelDomain = { "MODEL_A", "MODEL_B", "MODEL_C", "MODEL_D" };
@@ -604,11 +610,11 @@ public static class QisitStandardModelDag
            }))
            .Add(new(accumulated, NodeKind.RuntimeMetadata, Payload: new
            {
-               TOTAL_TICKS = 2,
-               TOTAL_MODELS_DISCOVERED = 3,
-               TOTAL_MODELS_SELECTED = 2,
-               TOTAL_BINDINGS_CREATED = 2,
-               TOTAL_NORMALIZATIONS = 2,
+               TOTAL_TICKS = dag.Nodes.Count(n => n.Kind == NodeKind.RuntimeMetadata) + 1,
+               TOTAL_MODELS_DISCOVERED = satisfying.Length,
+               TOTAL_MODELS_SELECTED = selected.Length,
+               TOTAL_BINDINGS_CREATED = bindings.Length,
+               TOTAL_NORMALIZATIONS = normalized.Length,
                COLLAPSE_EVENTS = 0
            }))
            .Add(new(invariant, NodeKind.InvariantRegister, Payload:
