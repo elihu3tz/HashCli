@@ -102,8 +102,42 @@ public sealed class QisitDag
     {
         if (!_nodes.ContainsKey(from) || !_nodes.ContainsKey(to))
             throw new InvalidOperationException("Both DAG endpoints must exist before linking.");
+
+        // Maintain the DAG invariant while the structure is being built.
+        // A new edge from -> to is illegal when to can already reach from.
+        if (from == to || CanReach(to, from))
+            throw new InvalidOperationException($"Edge {from} -> {to} would create a cycle.");
+
         _edges.Add(new DagEdge(from, to, kind, coordinate, label));
         return this;
+    }
+
+    public bool CanReach(NodeId from, NodeId to)
+    {
+        if (!_nodes.ContainsKey(from) || !_nodes.ContainsKey(to))
+            return false;
+
+        var seen = new HashSet<NodeId>();
+        var stack = new Stack<NodeId>();
+        stack.Push(from);
+
+        while (stack.Count != 0)
+        {
+            NodeId current = stack.Pop();
+            if (!seen.Add(current))
+                continue;
+            if (current == to)
+                return true;
+
+            foreach (NodeId child in _edges
+                .Where(e => e.From == current)
+                .Select(e => e.To))
+            {
+                stack.Push(child);
+            }
+        }
+
+        return false;
     }
 
     public IEnumerable<DagNode> Parents(NodeId id) =>
@@ -243,9 +277,9 @@ public static class QisitStandardModelDag
            .Add(new(http, NodeKind.Http, Payload: transport))
            .Add(new(result, NodeKind.Result));
 
-        dag.Link(phase, head, EdgeKind.Provenance)
-           .Link(new("sm/product"), head, EdgeKind.Provenance)
-           .Link(head, http, EdgeKind.Transport)
+        // Git is a provenance side-input. Nothing in the model points back
+        // into .git/HEAD, so Git ancestry cannot become a model feedback loop.
+        dag.Link(head, http, EdgeKind.Provenance, label: GitHead.Path)
            .Link(phase, http, EdgeKind.Transport)
            .Link(new("sm/product"), http, EdgeKind.Transport)
            .Link(http, result, EdgeKind.Readout);
@@ -308,6 +342,8 @@ public static class Program
 {
     public static void Main()
     {
+        // The branch ancestry was checked before this model is built.
+        // QisitDag.Link also rejects every edge that would introduce a cycle.
         QisitDag dag = QisitStandardModelDag.Build(
             branch: "main",
             host: "qisit.net",
