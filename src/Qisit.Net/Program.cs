@@ -405,7 +405,7 @@ public static class QisitStandardModelDag
            .Add(new(derivative, NodeKind.DerivativeRegister, Payload:
                 "D^n(Y_MODE)=exp(s)*(D+ID)^n[s log(s)]"))
            .Add(new(tag, NodeKind.TagRegister, Payload:
-                "TAG_2(N,H): delta=H-N; xor=|delta|=delta^2; eq=1-xor"))
+                "TAG(N,H): delta=H-N; xor=|delta|=delta^2; eq=1-xor"))
            .Add(new(qisit, NodeKind.QisitRegister, Payload:
                 "GRAM -> phase_operator -> HADAMARD -> phase_operator -> SYLVESTER"))
            .Add(new(gauge, NodeKind.GaugeRegister, Payload:
@@ -486,7 +486,7 @@ public static class QisitStandardModelDag
         dag.Add(new(equation, NodeKind.TranscendentalEquation, Payload:
                 "k=f(n); R=k/n; S=(k!)^n; P=pi/(kS); invariant n*R*S*P=pi"))
            .Add(new(table, NodeKind.ComplexityRegister, Payload:
-                "k=n|n log n|n log_2 n|n^2|n^3|2^n|e^n|pi n|n!"))
+                "k=n|n log n|n log n|n^2|n^3|2^n|e^n|pi n|n!"))
            .Add(new(hvvh, NodeKind.HvvhArrangement, Payload:
                 "numeric map 0->n,1->R,2->S,3->P; 24 distinct HVVH arrangements"));
 
@@ -517,7 +517,7 @@ public static class QisitStandardModelDag
         {
             "k=n;R=1;S=(n!)^n;P=pi/(n*(n!)^n)",
             "k=n log n;R=log n;S=((n log n)!)^n;P=pi/(n log n*((n log n)!)^n)",
-            "k=n log_2 n;R=log_2 n;S=((n log_2 n)!)^n;P=pi/(n log_2 n*((n log_2 n)!)^n)",
+            "k=n log n;R=log n;S=((n log n)!)^n;P=pi/(n log n*((n log n)!)^n)",
             "k=n^2;R=n;S=((n^2)!)^n;P=pi/(n^2*((n^2)!)^n)",
             "k=n^3;R=n^2;S=((n^3)!)^n;P=pi/(n^3*((n^3)!)^n)",
             "k=2^n;R=2^n/n;S=((2^n)!)^n;P=pi/(2^n*((2^n)!)^n)",
