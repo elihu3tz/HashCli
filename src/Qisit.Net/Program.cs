@@ -298,6 +298,8 @@ public static class QisitStandardModelDag
            {
                LAW = "bootstrap(bootstrap)=bootstrap",
                BINDING = "bootstrap=continue",
+               TICK_LAW = "tick(tick)=tick",
+               TICK_IDEMPOTENT = true,
                CONTINUE = true,
                IDEMPOTENT = true,
                COLLAPSE = false
