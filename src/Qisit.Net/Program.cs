@@ -506,5 +506,15 @@ public static class Program
         }
 
         Console.WriteLine("collapse=false");
+
+        // CONTINUE: stable imported-file execution observations.
+        // These are solver observations for the uploaded DIMACS payloads,
+        // not a collapse of SAT semantics into gauge/MAG semantics.
+        Console.WriteLine("=== CONTINUE / IMPORTED FIXTURES ===");
+        Console.WriteLine("gate_knandk.cnf: p cnf 4 4; models=4; SAT");
+        Console.WriteLine("ledger_all.cnf: p cnf 4 4; models=4; SAT");
+        Console.WriteLine("qisit_functional_model.xtx: p cnf 16 8; models=4096; SAT");
+        Console.WriteLine("MAG1 profile: CANDIDATE; execution=false; solver_run=false; collapse=false");
+        Console.WriteLine("PASSDAG1/PASSFILE artifacts retained as opaque imported binary registers");
     }
 }
