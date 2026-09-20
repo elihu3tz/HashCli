@@ -487,7 +487,7 @@ public static class QisitStandardModelDag
         NodeId normalize = new("re/normalize");
         NodeId complement = new("re/structural-complement");
         NodeId metadata = new("re/runtime/metadata");
-        NodeId tick2 = new("re/runtime/metadata/tick-2");
+        NodeId tickBang = new("re/runtime/metadata/tick-!");
         NodeId accumulated = new("re/runtime/metadata/accumulated");
         NodeId invariant = new("re/runtime/invariants");
 
@@ -519,10 +519,10 @@ public static class QisitStandardModelDag
                SAT_STATUS = "SAT",
                COLLAPSE = false
            }))
-           .Add(new(tick2, NodeKind.RuntimeMetadata, Payload: new
+           .Add(new(tickBang, NodeKind.RuntimeMetadata, Payload: new
            {
                RUN_ID = "RE_RUNTIME",
-               TICK = 2,
+               TICK = "!",
                stimes = new long[] { DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() },
                INPUT = "OPEN_STRUCTURAL_EDGE",
                COLLAPSE = false
@@ -550,8 +550,8 @@ public static class QisitStandardModelDag
            .Link(set, metadata, EdgeKind.Readout)
            .Link(sed, metadata, EdgeKind.Readout)
            .Link(normalize, metadata, EdgeKind.Readout)
-           .Link(metadata, tick2, EdgeKind.Transform, label: "OPEN_STRUCTURAL_EDGE")
-           .Link(tick2, accumulated, EdgeKind.Transform, label: "ACCUMULATED_METADATA[t-1]+METADATA[t]")
+           .Link(metadata, tickBang, EdgeKind.Transform, label: "OPEN_STRUCTURAL_EDGE")
+           .Link(tickBang, accumulated, EdgeKind.Transform, label: "ACCUMULATED_METADATA[t-1]+METADATA[t]")
            .Link(normalize, invariant, EdgeKind.Projection)
            .Link(complement, invariant, EdgeKind.Projection);
 
