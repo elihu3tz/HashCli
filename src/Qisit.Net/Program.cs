@@ -435,7 +435,17 @@ public static class QisitStandardModelDag
            {
                SYMBOL = "commit!",
                ROLE = "APPEND_TRANSITION",
-               INPUT = "s",
+               INPUT = new[]
+               {
+                   "s",
+                   "ledger_files_sha3.pass(6).sha3",
+                   "system_timing(1).clk",
+                   "ledger_files_sha3(4).pass",
+                   "qisit_vertex_vortex_clock(2).py",
+                   "CNF_TEST_OUTPUT_LITERALS(2).cnf",
+                   "CNF_TEST_OUTPUT_REQUIRE_EMPTY_NAND(2).cnf",
+                   "DIMACS_CNF_UTF_K_CONCRETE_CHECKABLE(2).cnf"
+               },
                COLLAPSE = false
            }))
            .Add(new(hardlink, NodeKind.HardlinkIdentity, Payload:
