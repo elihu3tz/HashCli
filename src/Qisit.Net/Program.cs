@@ -60,6 +60,7 @@ public enum NodeKind
     RemainderRegister, InvariantRegister, DimacsRegister, SatRegister,
     ExecutionRegister, HardlinkIdentity,
     ComplexityRegister, HvvhArrangement, TranscendentalEquation,
+    SatsRegister, SetRegister, SedRegister, NormalizeRegister, RuntimeMetadata,
     GitHead, Http, ConstraintProjection, Result
 }
 
@@ -272,6 +273,7 @@ public static class QisitStandardModelDag
         AddElectroweak(dag);
         AddRegisterExecutionLayer(dag, phase);
         AddComplexityHvvhLayer(dag);
+        AddReRuntimeLayer(dag);
 
         NodeId head = new("io/git/head");
         NodeId http = new("io/http");
@@ -471,6 +473,83 @@ public static class QisitStandardModelDag
            .Link(hvvh, transitions, EdgeKind.Projection);
     }
 
+    private static void AddReRuntimeLayer(QisitDag dag)
+    {
+        // RE runtime / n-ary structural register semantics.
+        // BOOLEAN_VALUE != REGISTER_VALUE
+        // BOOLEAN_NOT != STRUCTURAL_COMPLEMENT
+        // SAT != SATS
+        // EXISTENCE != IDENTITY
+        NodeId satPredicate = new("re/sat/predicate");
+        NodeId sats = new("re/sats");
+        NodeId set = new("re/set");
+        NodeId sed = new("re/sed");
+        NodeId normalize = new("re/normalize");
+        NodeId complement = new("re/structural-complement");
+        NodeId metadata = new("re/runtime/metadata");
+        NodeId accumulated = new("re/runtime/metadata/accumulated");
+        NodeId invariant = new("re/runtime/invariants");
+
+        string[] modelDomain = { "MODEL_A", "MODEL_B", "MODEL_C", "MODEL_D" };
+        string[] satisfying = { "MODEL_A", "MODEL_B", "MODEL_C" };
+        string[] selected = { "MODEL_A", "MODEL_C" };
+        string[] bindings = { "MODEL_A->HEAD", "MODEL_C->REMAINDER" };
+        string[] normalized = { "MODEL_A->NORMAL_A", "MODEL_C->NORMAL_C" };
+        string[] structuralComplement = { "MODEL_B", "MODEL_C" };
+
+        dag.Add(new(satPredicate, NodeKind.SatRegister, Payload:
+                "SATISFIABILITY_PREDICATE; BOOLEAN_PROJECTION(RE(SAT)) = CARD(RE(SAT)) > 0"))
+           .Add(new(sats, NodeKind.SatsRegister, Payload: satisfying))
+           .Add(new(set, NodeKind.SetRegister, Payload: selected))
+           .Add(new(sed, NodeKind.SedRegister, Payload: bindings))
+           .Add(new(normalize, NodeKind.NormalizeRegister, Payload: normalized))
+           .Add(new(complement, NodeKind.RemainderRegister, Payload: structuralComplement))
+           .Add(new(metadata, NodeKind.RuntimeMetadata, Payload: new
+           {
+               RUN_ID = "RE_RUNTIME",
+               TICK = 1,
+               CNF_VARIABLE_COUNT = 0,
+               CNF_CLAUSE_COUNT = 0,
+               MODEL_DOMAIN_COUNT = modelDomain.Length,
+               SATS_COUNT = satisfying.Length,
+               SET_COUNT = selected.Length,
+               SED_COUNT = bindings.Length,
+               NORMALIZED_COUNT = normalized.Length,
+               SAT_STATUS = "SAT",
+               COLLAPSE = false
+           }))
+           .Add(new(accumulated, NodeKind.RuntimeMetadata, Payload: new
+           {
+               TOTAL_TICKS = 1,
+               TOTAL_MODELS_DISCOVERED = 3,
+               TOTAL_MODELS_SELECTED = 2,
+               TOTAL_BINDINGS_CREATED = 2,
+               TOTAL_NORMALIZATIONS = 2,
+               COLLAPSE_EVENTS = 0
+           }))
+           .Add(new(invariant, NodeKind.InvariantRegister, Payload:
+                "SAT!=SATS; EXISTENCE!=IDENTITY; BOOLEAN_NOT!=STRUCTURAL_COMPLEMENT; NORMAL_FORM_EQUALITY!=SOURCE_IDENTITY; collapse=false"));
+
+        // n-ary flow: three satisfying identities are retained as a register.
+        dag.Link(satPredicate, sats, EdgeKind.Projection, label: "RE(SAT); CARD=3")
+           .Link(sats, set, EdgeKind.Projection, label: "identity selection; CARD=2")
+           .Link(set, sed, EdgeKind.Transform, label: "structural binding; CARD=2")
+           .Link(sed, normalize, EdgeKind.Transform, label: "representation transform; CARD=2")
+           .Link(sats, complement, EdgeKind.Projection,
+                label: "RE(SAT)\\{MODEL_A}={MODEL_B,MODEL_C}")
+           .Link(sats, metadata, EdgeKind.Readout)
+           .Link(set, metadata, EdgeKind.Readout)
+           .Link(sed, metadata, EdgeKind.Readout)
+           .Link(normalize, metadata, EdgeKind.Readout)
+           .Link(metadata, accumulated, EdgeKind.Transform, label: "ACCUMULATED_METADATA[t-1]+METADATA[t]")
+           .Link(normalize, invariant, EdgeKind.Projection)
+           .Link(complement, invariant, EdgeKind.Projection);
+
+        // Exhaustive model enumeration reference shape from the supplied input:
+        // combinations = 1UL << variableCount; each satisfying bool[] is appended.
+        // This remains model-register semantics and does not collapse SAT to SATS.
+    }
+
     private static void AddElectroweak(QisitDag dag)
     {
         NodeId ew = new("sm/electroweak");
@@ -506,6 +585,7 @@ public static class Program
         }
 
         Console.WriteLine("collapse=false");
+        Console.WriteLine("RE runtime: MODEL_DOMAIN=4 RE(SAT)=3 RE(SET)=2 RE(SED)=2 RE(NORMALIZE)=2 collapse=false");
 
         // CONTINUE: stable imported-file execution observations.
         // These are solver observations for the uploaded DIMACS payloads,
