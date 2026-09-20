@@ -431,7 +431,9 @@ public static class QisitStandardModelDag
            .Link(dimacs, sat, EdgeKind.ConstraintProjection)
            .Link(sat, remainder, EdgeKind.Projection)
            .Link(execution, sat, EdgeKind.ConstraintProjection)
-           .Link(execution, invariant, EdgeKind.Projection);
+           .Link(execution, invariant, EdgeKind.Projection)
+           .Link(bootstrap, execution, EdgeKind.Transform, label: "bootstrap=continue")
+           .Link(tickBang, execution, EdgeKind.Transform, label: "tick(tick)=tick; TICK_IDEMPOTENT=true");
 
         // Explicit non-collapse laws from the supplied harness:
         // RADIX != PROFILE; PROFILE != VERTEX; VERTEX != QISIT;
