@@ -1,0 +1,14 @@
+c ============================================================
+c QISIT TRANSCENDENTAL EXTX CORE (BASE e SPECTRUM)
+c GAUGE MODEL: SU(3) x SU(2) x U(1) OVER SEDENION SPACE
+c REGULATOR: pi mod pi | ANCHOR: e^(i * pi * nu)
+c ============================================================
+p cnf 16 8
+-1 2 0
+1 -2 0
+-3 4 0
+3 -4 0
+-5 6 0
+5 -6 0
+-7 8 0
+7 -8 0
