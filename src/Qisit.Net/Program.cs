@@ -280,13 +280,19 @@ public static class QisitStandardModelDag
         NodeId head = new(".git/HEAD");
         NodeId http = new("io/http");
         NodeId result = new("io/tail");
+        NodeId headTailLink = new("io/link/head-tail");
+        NodeId headTailHardlink = new("io/hardlink/head-tail");
 
         var gitHead = GitHead.FromBranch(branch);
         var transport = new HttpTransport(host, resource, HttpMethodKind.Get, gitHead);
 
         dag.Add(new(head, NodeKind.GitHead, Payload: gitHead))
            .Add(new(http, NodeKind.Http, Payload: transport))
-           .Add(new(result, NodeKind.Result));
+           .Add(new(result, NodeKind.Result))
+           .Add(new(headTailLink, NodeKind.ExecutionRegister, Payload:
+                "LINK:.git/HEAD<->io/tail; symbolic/reference relation; collapse=false"))
+           .Add(new(headTailHardlink, NodeKind.HardlinkIdentity, Payload:
+                "HARDLINK:.git/HEAD<->io/tail; shared structural identity; payload equality not implied; collapse=false"));
 
         // Git is a provenance side-input. Nothing in the model points back
         // into .git/HEAD, so Git ancestry cannot become a model feedback loop.
@@ -294,7 +300,11 @@ public static class QisitStandardModelDag
            .Link(phase, http, EdgeKind.Transport)
            .Link(new("sm/product"), http, EdgeKind.Transport)
            .Link(http, result, EdgeKind.Readout)
-           .Link(head, result, EdgeKind.Provenance, label: "HEAD<->TAIL structural pairing; reverse retained without cycle");
+           .Link(head, result, EdgeKind.Provenance, label: "HEAD<->TAIL structural pairing; reverse retained without cycle")
+           .Link(head, headTailLink, EdgeKind.Provenance, label: "LINK source")
+           .Link(result, headTailLink, EdgeKind.Provenance, label: "LINK target")
+           .Link(head, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity")
+           .Link(result, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity");
 
         dag.VerifyAcyclic();
         return dag;
