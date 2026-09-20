@@ -324,14 +324,15 @@ public static class QisitStandardModelDag
            .Link(new NodeId("re/runtime/metadata/tick!"), new NodeId("reg/execution"), EdgeKind.Transform,
                 label: "tick(tick)=tick; TICK_IDEMPOTENT=true");
 
-        // Join the previously independent roots into one weakly-connected structure.
-        // Directions remain derivational so the graph stays acyclic.
-        dag.Link(phase, new NodeId("reg/type"), EdgeKind.Projection, label: "CORE_TO_TYPE")
-           .Link(phase, new NodeId("reg/symbolic"), EdgeKind.Projection, label: "CORE_TO_SYMBOLIC")
-           .Link(phase, new NodeId("reg/dimacs"), EdgeKind.ConstraintProjection, label: "CORE_TO_DIMACS")
-           .Link(phase, new NodeId("reg/execution"), EdgeKind.Transform, label: "CORE_TO_EXECUTOR")
-           .Link(phase, new NodeId("complexity/equation"), EdgeKind.Projection, label: "CORE_TO_COMPLEXITY")
-           .Link(phase, new NodeId("re/sat/predicate"), EdgeKind.ConstraintProjection, label: "CORE_TO_RE_RUNTIME");
+        // Structural orientation is selected by HOT; the storage DAG does not
+        // declare these joins to be semantically forward or reverse.
+        const string hotOrientation = "HOT_RESOLVES_DIRECTION";
+        dag.Link(phase, new NodeId("reg/type"), EdgeKind.Projection, label: hotOrientation + ":TYPE")
+           .Link(phase, new NodeId("reg/symbolic"), EdgeKind.Projection, label: hotOrientation + ":SYMBOLIC")
+           .Link(phase, new NodeId("reg/dimacs"), EdgeKind.ConstraintProjection, label: hotOrientation + ":DIMACS")
+           .Link(phase, new NodeId("reg/execution"), EdgeKind.Transform, label: hotOrientation + ":EXECUTOR")
+           .Link(phase, new NodeId("complexity/equation"), EdgeKind.Projection, label: hotOrientation + ":COMPLEXITY")
+           .Link(phase, new NodeId("re/sat/predicate"), EdgeKind.ConstraintProjection, label: hotOrientation + ":RE_RUNTIME");
 
         dag.VerifyAcyclic();
         return dag;
