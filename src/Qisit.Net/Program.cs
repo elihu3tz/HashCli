@@ -55,6 +55,10 @@ public enum NodeKind
     Source, Exp, Log, Vortex, Vertex, Boundary, Phase,
     GaugeFactor, GaugeProduct, LieAlgebra, GaugeField, Generator,
     MatterRepresentation, Higgs, Yukawa, Electroweak, Electromagnetic,
+    TypeRegister, PhaseRegister, SymbolicRegister, DerivativeRegister,
+    TagRegister, QisitRegister, GaugeRegister, VertexRegister,
+    RemainderRegister, InvariantRegister, DimacsRegister, SatRegister,
+    ExecutionRegister, HardlinkIdentity,
     GitHead, Http, ConstraintProjection, Result
 }
 
@@ -265,6 +269,7 @@ public static class QisitStandardModelDag
         AddGauge(dag, phase);
         AddMatter(dag);
         AddElectroweak(dag);
+        AddRegisterExecutionLayer(dag, phase);
 
         NodeId head = new("io/git/head");
         NodeId http = new("io/http");
@@ -321,6 +326,80 @@ public static class QisitStandardModelDag
                .Link(new("sm/gauge/weak"), id, EdgeKind.ActsOn, label: rep.WeakRepresentation)
                .Link(new("sm/gauge/hypercharge"), id, EdgeKind.ActsOn, label: rep.HyperchargeSymbol);
         }
+    }
+
+    private static void AddRegisterExecutionLayer(QisitDag dag, NodeId phase)
+    {
+        // Typed projection of the supplied QISIT/TAG/GAUGE/DIMACS harness.
+        // Registers remain distinct nodes; derived remainders are edges/children,
+        // and shared TAG provenance is explicit without payload collapse.
+        NodeId type = new("reg/type");
+        NodeId phaseReg = new("reg/phase");
+        NodeId symbolic = new("reg/symbolic");
+        NodeId derivative = new("reg/derivative");
+        NodeId tag = new("reg/tag");
+        NodeId qisit = new("reg/qisit");
+        NodeId gauge = new("reg/gauge");
+        NodeId vertex = new("reg/vertex");
+        NodeId remainder = new("reg/remainder");
+        NodeId invariant = new("reg/invariant");
+        NodeId dimacs = new("reg/dimacs");
+        NodeId sat = new("reg/sat");
+        NodeId execution = new("reg/execution");
+        NodeId hardlink = new("reg/hardlink/tag-vertex");
+
+        dag.Add(new(type, NodeKind.TypeRegister, Payload:
+                "RADIX|PROFILE|VERTEX|VOTEX|TEX|LATEX|FOR|XOR|XOF"))
+           .Add(new(phaseReg, NodeKind.PhaseRegister, Payload:
+                "HOT|NOT|REMAINDER_INTERNAL|DIRECT|RES"))
+           .Add(new(symbolic, NodeKind.SymbolicRegister,
+                X.Mul(X.S, X.Log(X.S)), "s|H_MODE|E_MODE|Y_MODE"))
+           .Add(new(derivative, NodeKind.DerivativeRegister, Payload:
+                "D^n(Y_MODE)=exp(s)*(D+ID)^n[s log(s)]"))
+           .Add(new(tag, NodeKind.TagRegister, Payload:
+                "TAG_2(N,H): delta=H-N; xor=|delta|=delta^2; eq=1-xor"))
+           .Add(new(qisit, NodeKind.QisitRegister, Payload:
+                "GRAM -> phase_operator -> HADAMARD -> phase_operator -> SYLVESTER"))
+           .Add(new(gauge, NodeKind.GaugeRegister, Payload:
+                "DFT/Hadamard; Weyl X,Z; su(k); so(k); u(1); k! kept noncollapsed"))
+           .Add(new(vertex, NodeKind.VertexRegister, Payload:
+                "TAG x k x PHASE -> Gram/Fourier/gauge/QISIT typed vertex"))
+           .Add(new(remainder, NodeKind.RemainderRegister, Payload:
+                "TAG|ORIENTATION|GAUGE|DERIVATIVE|TRACE|WEYL residuals"))
+           .Add(new(invariant, NodeKind.InvariantRegister, Payload:
+                "T^2=ID; XOR/EQ transpose invariant; delta(T)=-delta; collapse=false"))
+           .Add(new(dimacs, NodeKind.DimacsRegister, Payload:
+                "strict DIMACS CNF source register"))
+           .Add(new(sat, NodeKind.SatRegister, Payload:
+                "exact exhaustive SAT reference semantics; SAT != GAUGE"))
+           .Add(new(execution, NodeKind.ExecutionRegister, Payload:
+                "REGISTER+REMAINDER+LINK+HARDLINK execution"))
+           .Add(new(hardlink, NodeKind.HardlinkIdentity, Payload:
+                "TAG_VERTEX_SHARED_STATE; identity != payload equality"));
+
+        // DAG directions follow derivation/provenance only. No reverse execution edges.
+        dag.Link(phase, phaseReg, EdgeKind.Projection)
+           .Link(type, tag, EdgeKind.Projection)
+           .Link(type, qisit, EdgeKind.Projection)
+           .Link(symbolic, derivative, EdgeKind.Transform)
+           .Link(derivative, remainder, EdgeKind.Projection)
+           .Link(tag, vertex, EdgeKind.Projection)
+           .Link(qisit, vertex, EdgeKind.Projection)
+           .Link(gauge, vertex, EdgeKind.Projection)
+           .Link(tag, hardlink, EdgeKind.Preserves, label: "shared typed provenance")
+           .Link(vertex, hardlink, EdgeKind.Preserves, label: "payload remains distinct")
+           .Link(vertex, invariant, EdgeKind.Projection)
+           .Link(dimacs, sat, EdgeKind.ConstraintProjection)
+           .Link(sat, remainder, EdgeKind.Projection)
+           .Link(execution, sat, EdgeKind.ConstraintProjection)
+           .Link(execution, invariant, EdgeKind.Projection);
+
+        // Explicit non-collapse laws from the supplied harness:
+        // RADIX != PROFILE; PROFILE != VERTEX; VERTEX != QISIT;
+        // HOT/NOT != DIRECT/RES; XOR != XOF; TOKEN != OPERATOR;
+        // REPRESENTATION != EXECUTION; TAG != DELTA != XOR != EQ;
+        // SU(k) != SO(k); k! != generator counts; LINK != HARDLINK;
+        // SAT semantics != gauge semantics; remainder != source register.
     }
 
     private static void AddElectroweak(QisitDag dag)
