@@ -353,6 +353,7 @@ public static class QisitStandardModelDag
         NodeId sat = new("reg/sat");
         NodeId execution = new("reg/execution");
         NodeId hardlink = new("reg/hardlink/tag-vertex");
+        NodeId suBang = new("reg/gauge/su(!)");
 
         dag.Add(new(type, NodeKind.TypeRegister, Payload:
                 "RADIX|PROFILE|VERTEX|VOTEX|TEX|LATEX|FOR|XOR|XOF"))
@@ -381,7 +382,15 @@ public static class QisitStandardModelDag
            .Add(new(execution, NodeKind.ExecutionRegister, Payload:
                 "REGISTER+REMAINDER+LINK+HARDLINK execution"))
            .Add(new(hardlink, NodeKind.HardlinkIdentity, Payload:
-                "TAG_VERTEX_SHARED_STATE; identity != payload equality"));
+                "TAG_VERTEX_SHARED_STATE; identity != payload equality"))
+           .Add(new(suBang, NodeKind.GaugeRegister, Payload: new
+           {
+               SYMBOL = "SU(!)",
+               OPERAND = "!",
+               ROLE = "STRUCTURAL_GAUGE_REGISTER",
+               EVALUATE_FACTORIAL = false,
+               COLLAPSE = false
+           }));
 
         // DAG directions follow derivation/provenance only. No reverse execution edges.
         dag.Link(phase, phaseReg, EdgeKind.Projection)
@@ -392,6 +401,7 @@ public static class QisitStandardModelDag
            .Link(tag, vertex, EdgeKind.Projection)
            .Link(qisit, vertex, EdgeKind.Projection)
            .Link(gauge, vertex, EdgeKind.Projection)
+           .Link(gauge, suBang, EdgeKind.Projection, label: "SU(!); ! retained structurally")
            .Link(tag, hardlink, EdgeKind.Preserves, label: "shared typed provenance")
            .Link(vertex, hardlink, EdgeKind.Preserves, label: "payload remains distinct")
            .Link(vertex, invariant, EdgeKind.Projection)
