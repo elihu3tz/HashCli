@@ -59,6 +59,7 @@ public enum NodeKind
     TagRegister, QisitRegister, GaugeRegister, VertexRegister,
     RemainderRegister, InvariantRegister, DimacsRegister, SatRegister,
     ExecutionRegister, HardlinkIdentity,
+    ComplexityRegister, HvvhArrangement, TranscendentalEquation,
     GitHead, Http, ConstraintProjection, Result
 }
 
@@ -270,6 +271,7 @@ public static class QisitStandardModelDag
         AddMatter(dag);
         AddElectroweak(dag);
         AddRegisterExecutionLayer(dag, phase);
+        AddComplexityHvvhLayer(dag);
 
         NodeId head = new("io/git/head");
         NodeId http = new("io/http");
@@ -400,6 +402,73 @@ public static class QisitStandardModelDag
         // REPRESENTATION != EXECUTION; TAG != DELTA != XOR != EQ;
         // SU(k) != SO(k); k! != generator counts; LINK != HARDLINK;
         // SAT semantics != gauge semantics; remainder != source register.
+    }
+
+    private static void AddComplexityHvvhLayer(QisitDag dag)
+    {
+        // User-declared complexity/transcendental register:
+        // k=f(n), R=k/n, S=(k!)^n, P=pi/(k*S), hence n*R*S*P=pi.
+        NodeId equation = new("complexity/equation");
+        NodeId table = new("complexity/table");
+        NodeId hvvh = new("complexity/hvvh/24");
+
+        dag.Add(new(equation, NodeKind.TranscendentalEquation, Payload:
+                "k=f(n); R=k/n; S=(k!)^n; P=pi/(kS); invariant n*R*S*P=pi"))
+           .Add(new(table, NodeKind.ComplexityRegister, Payload:
+                "k=n|n log n|n log_2 n|n^2|n^3|2^n|e^n|pi n|n!"))
+           .Add(new(hvvh, NodeKind.HvvhArrangement, Payload:
+                "numeric map 0->n,1->R,2->S,3->P; 24 distinct HVVH arrangements"));
+
+        dag.Link(equation, table, EdgeKind.Projection)
+           .Link(table, hvvh, EdgeKind.Projection);
+
+        string[] rows =
+        {
+            "F1:n.RSP", "F2:n.PSR", "F3:S.RnP", "F4:S.PnR",
+            "P1a:n.RPS", "P1b:n.SRP", "P2a:n.PRS", "P2b:n.SPR",
+            "P3a:R.nPS", "P3b:P.SRn", "P4a:R.nSP", "P4b:P.RSn",
+            "P5a:R.PnS", "P5b:P.SnR", "P6a:R.PSn", "P6b:P.nSR",
+            "P7a:R.SnP", "P7b:P.RnS", "P8a:R.SPn", "P8b:P.nRS",
+            "P9a:S.nRP", "P9b:S.RPn", "P10a:S.nPR", "P10b:S.PRn"
+        };
+
+        foreach (string row in rows)
+        {
+            string id = row[..row.IndexOf(':')];
+            string order = row[(row.IndexOf(':') + 1)..];
+            NodeId arrangement = new($"complexity/hvvh/{id}");
+            dag.Add(new(arrangement, NodeKind.HvvhArrangement, Payload: order))
+               .Link(hvvh, arrangement, EdgeKind.Projection);
+        }
+
+        // Concrete rows preserve the same four registers; only HVVH placement changes.
+        string[] cases =
+        {
+            "k=n;R=1;S=(n!)^n;P=pi/(n*(n!)^n)",
+            "k=n log n;R=log n;S=((n log n)!)^n;P=pi/(n log n*((n log n)!)^n)",
+            "k=n log_2 n;R=log_2 n;S=((n log_2 n)!)^n;P=pi/(n log_2 n*((n log_2 n)!)^n)",
+            "k=n^2;R=n;S=((n^2)!)^n;P=pi/(n^2*((n^2)!)^n)",
+            "k=n^3;R=n^2;S=((n^3)!)^n;P=pi/(n^3*((n^3)!)^n)",
+            "k=2^n;R=2^n/n;S=((2^n)!)^n;P=pi/(2^n*((2^n)!)^n)",
+            "k=e^n;R=e^n/n;S=((e^n)!)^n;P=pi/(e^n*((e^n)!)^n)",
+            "k=pi*n;R=pi;S=((pi*n)!)^n;P=1/(n*((pi*n)!)^n)",
+            "k=n!;R=(n-1)!;S=((n!)!)^n;P=pi/(n!*((n!)!)^n)"
+        };
+
+        for (int i = 0; i < cases.Length; i++)
+        {
+            NodeId item = new($"complexity/case/{i + 1}");
+            dag.Add(new(item, NodeKind.ComplexityRegister, Payload: cases[i]))
+               .Link(table, item, EdgeKind.Projection);
+        }
+
+        // HVVH transition laws supplied by the user/source:
+        // J^2=I, A^2=I, AJ=JA. They connect existing arrangements and
+        // therefore are recorded as invariants rather than reverse DAG edges.
+        NodeId transitions = new("complexity/hvvh/invariants");
+        dag.Add(new(transitions, NodeKind.InvariantRegister, Payload:
+                "24_distinct=true; J^2=I; A^2=I; AJ=JA; placements change, registers do not"))
+           .Link(hvvh, transitions, EdgeKind.Projection);
     }
 
     private static void AddElectroweak(QisitDag dag)
