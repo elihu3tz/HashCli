@@ -575,10 +575,37 @@ public static class QisitStandardModelDag
     }
 }
 
+
+public sealed record StructuralRegister(string SourceIdentity, string Value);
+
+public static class NeqEvaluator
+{
+    public static void Evaluate(StructuralRegister left, StructuralRegister right)
+    {
+        bool valueEq = string.Equals(left.Value, right.Value, StringComparison.Ordinal);
+        bool structuralEq = string.Equals(left.SourceIdentity, right.SourceIdentity, StringComparison.Ordinal);
+
+        Console.WriteLine($"LEFT_REGISTER  = {left.SourceIdentity}");
+        Console.WriteLine($"RIGHT_REGISTER = {right.SourceIdentity}");
+        Console.WriteLine($"LEFT_VALUE     = {left.Value}");
+        Console.WriteLine($"RIGHT_VALUE    = {right.Value}");
+        Console.WriteLine($"VALUE_NEQ      = {!valueEq}");
+        Console.WriteLine($"STRUCTURAL_NEQ = {!structuralEq}");
+    }
+}
+
+
 public static class Program
 {
     public static void Main()
     {
+        // Non-collapse structural comparison:
+        // pi mod pi remains symmetric; the comparison scalar is n!, not 0.
+        var piResidue = new StructuralRegister("pi mod pi", "pi mod pi");
+        var factorialScalar = new StructuralRegister("SCALAR(n!)", "n!");
+        Console.WriteLine("[STRUCTURAL NEQ: pi mod pi vs SCALAR(n!)]");
+        NeqEvaluator.Evaluate(piResidue, factorialScalar);
+
         // The branch ancestry was checked before this model is built.
         // QisitDag.Link also rejects every edge that would introduce a cycle.
         QisitDag dag = QisitStandardModelDag.Build(
