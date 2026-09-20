@@ -311,6 +311,8 @@ public static class QisitStandardModelDag
         // into .git/HEAD, so Git ancestry cannot become a model feedback loop.
         dag.Link(head, http, EdgeKind.Provenance, label: GitHead.Path)
            .Link(phase, http, EdgeKind.Transport)
+           .Link(new("sm/product"), new NodeId("reg/gauge"), EdgeKind.Projection,
+                label: "HOT_RESOLVES_DIRECTION:GAUGE_REGISTER")
            .Link(new("sm/product"), http, EdgeKind.Transport)
            .Link(http, result, EdgeKind.Readout)
            .Link(head, result, EdgeKind.Provenance, label: "HEAD<->TAIL structural pairing; reverse retained without cycle")
