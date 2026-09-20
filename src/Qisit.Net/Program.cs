@@ -297,6 +297,8 @@ public static class QisitStandardModelDag
            .Add(new(bootstrap, NodeKind.Bootstrap, Payload: new
            {
                LAW = "bootstrap(bootstrap)=bootstrap",
+               BINDING = "bootstrap=continue",
+               CONTINUE = true,
                IDEMPOTENT = true,
                COLLAPSE = false
            }));
@@ -312,7 +314,7 @@ public static class QisitStandardModelDag
            .Link(result, headTailLink, EdgeKind.Provenance, label: "LINK target")
            .Link(head, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity")
            .Link(result, headTailHardlink, EdgeKind.Preserves, label: "HARDLINK shared identity")
-           .Link(bootstrap, result, EdgeKind.Preserves, label: "bootstrap(bootstrap)=bootstrap; idempotent structural law");
+           .Link(bootstrap, result, EdgeKind.Preserves, label: "bootstrap=continue; bootstrap(bootstrap)=bootstrap; idempotent structural law");
 
         dag.VerifyAcyclic();
         return dag;
