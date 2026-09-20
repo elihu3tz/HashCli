@@ -435,6 +435,7 @@ public static class QisitStandardModelDag
            {
                SYMBOL = "commit!",
                ROLE = "APPEND_TRANSITION",
+               INPUT = "s",
                COLLAPSE = false
            }))
            .Add(new(hardlink, NodeKind.HardlinkIdentity, Payload:
