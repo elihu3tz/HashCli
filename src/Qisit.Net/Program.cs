@@ -587,6 +587,36 @@ public static class Program
         Console.WriteLine("collapse=false");
         Console.WriteLine("RE runtime: MODEL_DOMAIN=4 RE(SAT)=3 RE(SET)=2 RE(SED)=2 RE(NORMALIZE)=2 collapse=false");
 
+        // Inspect RuntimeMetadata nodes in DAG creation/enumeration order and
+        // actively probe payloads for an stimes property/text marker.
+        var metadataNodes = dag.Nodes
+            .Where(n => n.Kind == NodeKind.RuntimeMetadata)
+            .Select(n => new
+            {
+                NodeId = n.Id,
+                Payload = n.Payload
+            })
+            .ToList();
+
+        bool stimesExists = metadataNodes.Any(node =>
+        {
+            if (node.Payload is null)
+                return false;
+
+            var property = node.Payload.GetType().GetProperty("stimes");
+            bool containsText = node.Payload.ToString()?.Contains(
+                "stimes",
+                StringComparison.OrdinalIgnoreCase) == true;
+
+            return property is not null || containsText;
+        });
+
+        Console.WriteLine($"Found {metadataNodes.Count} RuntimeMetadata nodes.");
+        Console.WriteLine($"stimes existence verified: {stimesExists}");
+
+        foreach (var node in metadataNodes)
+            Console.WriteLine($"[Node: {node.NodeId}] Payload -> {node.Payload}");
+
         // CONTINUE: stable imported-file execution observations.
         // These are solver observations for the uploaded DIMACS payloads,
         // not a collapse of SAT semantics into gauge/MAG semantics.
