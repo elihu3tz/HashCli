@@ -487,7 +487,7 @@ public static class QisitStandardModelDag
         NodeId normalize = new("re/normalize");
         NodeId complement = new("re/structural-complement");
         NodeId metadata = new("re/runtime/metadata");
-        NodeId tickBang = new("re/runtime/metadata/tick-!");
+        NodeId tickBang = new("re/runtime/metadata/tick!");
         NodeId accumulated = new("re/runtime/metadata/accumulated");
         NodeId invariant = new("re/runtime/invariants");
 
