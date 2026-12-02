@@ -1,0 +1,20 @@
+MAG1 / XOF / SHAKE — imported execution-status register
+[DOCUMENT]
+name = LEDGER_MAG1_XOF_SHAKE_PROFILE
+version = 1
+status = CANDIDATE
+mode = REGISTER
+execution = false
+solver_run = false
+crypto_run = false
+native_format_validation_run = false
+collapse = false
+
+[OCCURRENCE_GRAPH]
+value_equality does_not_imply occurrence_identity
+acyclic_trace = true
+self_loop_from_equal_scalar = forbidden
+
+[VALIDATION_PLAN_NOT_RUN]
+graph_acyclicity_over_occurrences_not_over_projected_values
+All execution results = NOT_RUN

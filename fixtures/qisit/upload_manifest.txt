@@ -1,0 +1,8 @@
+gate_knandk(5).cnf bytes=1107 lines=34 active_dimacs_models=4
+ledger_two_base16_dag(4).pass bytes=48201 binary=PASSDAG1
+qdit_electrical(3).cpp bytes=44004 lines=665
+ledger_files_sha1_verified(4).pass bytes=91090 lines=1679 sha1=1e46a37e91c6fb55f797c552c45535d72e3cc2e7
+ledger_files_sha3.pass(5).sha3 bytes=89 lines=1 sha256_of_file=660c83b0c93550178e772ef565ad4975affd9a54c3666b1d0014ca5abefe961d
+ledger_all(6).cnf bytes=16009 lines=332 active_dimacs_models=4
+MAG1_XOF_SHAKE_CANDIDATE_v1(3).txt bytes=19802 lines=430 status=CANDIDATE execution=false
+qisit_functional_model(1).xtx bytes=349 lines=14 active_dimacs_models=4096
