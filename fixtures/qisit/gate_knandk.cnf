@@ -1,0 +1,8 @@
+c [LEDGER_CONTROL]
+c MODE=REGISTER  evaluation=false  solver_run=false  I=0mA  load=0
+c [GATE k NAND k] extracted active DIMACS payload from uploaded gate_knandk(5).cnf
+p cnf 4 4
+1 3 0
+-1 -3 0
+2 4 0
+-2 -4 0
