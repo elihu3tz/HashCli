@@ -1,0 +1,10 @@
+author: &identity elihu3tz
+owner: *identity
+
+root: &root
+  author: *identity
+  owner: *identity
+  repo: tmp
+  src: Uni.cc
+
+source: *root
