@@ -1,0 +1,21 @@
+owner: &identity elihu3tz
+author: *identity
+
+root: &root
+  identity: *identity
+  author: *identity
+  owner: *identity
+
+  src: Uni.cc
+
+  tmp:
+    repository: elihu3tz/HashCli
+    ref: qisit-transcendental-dag-standard-model
+    path: src/tmp
+
+  mnt:
+    repository: elihu3tz/kitmember
+    ref: member
+    path: marshal-c/src
+
+source: *root
